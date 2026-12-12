@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151a17">
+  <title>Workout Coach</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./src/styles.css">
+  <script defer src="./src/exercises.js"></script>
+  <script defer src="./src/tracks.js"></script>
+  <script defer src="./src/workout.js"></script>
+  <script defer src="./src/poses.js"></script>
+  <script defer src="./src/illustration.js"></script>
+  <script defer src="./src/demo.js"></script>
+  <script defer src="./pwa-register.js"></script>
+  <script defer src="./src/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <h1>Workout Coach</h1>
+    <button id="sound" type="button" aria-pressed="false">Sound off</button>
+  </header>
+  <main>
+    <noscript>Enable JavaScript to use the interval timer and exercise guides.</noscript>
+    <section class="card track-header" aria-labelledby="track-name" id="track-header" hidden>
+      <div>
+        <h2 id="track-name"></h2>
+        <p id="track-count" class="muted"></p>
+      </div>
+      <label id="track-picker" hidden>
+        Workout track
+        <select id="track-select"></select>
+      </label>
+    </section>
+    <div class="dashboard">
+      <section class="card stage" aria-label="Workout player">
+        <div class="stage-header">
+          <span id="phase" class="phase" role="status">Ready</span>
+          <span id="position" class="muted"></span>
+        </div>
+        <h2 id="title">Workout</h2>
+        <p id="exercise-focus" class="muted" hidden></p>
+        <div class="timer-row">
+          <span id="countdown" role="timer" aria-label="Interval time remaining">0:00</span>
+          <span id="remaining" class="muted"></span>
+        </div>
+        <progress id="progress" aria-label="Workout progress" value="0" max="1"></progress>
+        <div class="controls">
+          <button id="previous" type="button" aria-label="Previous interval">Previous</button>
+          <button id="start" class="primary" type="button" disabled>Start workout</button>
+          <button id="next" type="button" aria-label="Next interval">Skip</button>
+        </div>
+        <p id="cue" class="cue"></p>
+
+        <section id="demonstration" aria-label="Movement demonstration" hidden>
+          <h3 id="demo-title">Demonstration</h3>
+          <div id="demo-modes" class="demo-modes" role="group" aria-label="Demonstration view">
+            <button id="motion-mode" type="button" aria-pressed="true">Animation</button>
+            <button id="frames-mode" type="button" aria-pressed="false">Step by step</button>
+          </div>
+          <div id="motion-panel" hidden>
+            <div class="viewer">
+              <canvas id="motion" width="720" height="528" role="img"></canvas>
+            </div>
+            <div class="demo-modes">
+              <button id="play-motion" type="button">Play demo</button>
+              <button id="speed" type="button" aria-pressed="false">Play at half speed</button>
+            </div>
+            <p id="motion-caption" class="muted"></p>
+          </div>
+          <div id="frames-panel" hidden>
+            <div class="viewer">
+              <canvas id="frame" width="720" height="528" role="img"></canvas>
+            </div>
+            <div id="frame-controls" class="frame-controls">
+              <button id="frame-previous" type="button" aria-label="Previous still frame">Previous</button>
+              <button id="frame-enlarge" type="button" aria-haspopup="dialog">Enlarge</button>
+              <button id="frame-next" type="button" aria-label="Next still frame">Next</button>
+            </div>
+            <p id="frame-caption" class="muted" role="status"></p>
+          </div>
+          <dialog id="frame-dialog" aria-label="Enlarged still frame">
+            <form method="dialog">
+              <button type="submit" autofocus>Close</button>
+            </form>
+            <canvas id="large-frame" width="1080" height="792" role="img"></canvas>
+            <div class="frame-controls" id="large-frame-controls">
+              <button id="large-frame-previous" type="button" aria-label="Previous enlarged frame">Previous</button>
+              <button id="large-frame-next" type="button" aria-label="Next enlarged frame">Next</button>
+            </div>
+            <p id="large-frame-caption" class="muted" role="status"></p>
+          </dialog>
+        </section>
+        <details id="guidance" open hidden>
+          <summary>How to move</summary>
+          <ol id="steps"></ol>
+          <p><strong>Form notes</strong><br><span id="form"></span></p>
+        </details>
+      </section>
+
+      <aside class="sidebar">
+        <section class="card" aria-labelledby="plan-title">
+          <div class="section-heading">
+            <h2 id="plan-title">Workout plan</h2>
+            <button id="restart" type="button">Reset timer</button>
+          </div>
+          <p id="plan-summary" class="muted" hidden></p>
+          <p id="up-next" class="muted"></p>
+          <div id="plan"></div>
+        </section>
+        <section class="card">
+          <details id="settings">
+            <summary>Workout settings</summary>
+            <p class="muted">Changing a setting resets the timer.</p>
+            <form id="settings-form">
+              <fieldset>
+                <legend>Sections</legend>
+                <div id="section-settings" class="section-options"></div>
+              </fieldset>
+              <div class="timing-options" id="timing-settings"></div>
+              <button id="defaults" type="button">Restore defaults</button>
+            </form>
+          </details>
+        </section>
+        <section class="card">
+          <details>
+            <summary>64-day tracker <span id="day-count" class="muted"></span></summary>
+            <p class="muted">Tap a day to mark it complete. Saved on this device.</p>
+            <div id="days" class="days" aria-label="Completed days"></div>
+            <div class="tracker-controls">
+              <button id="mark-day" type="button">Mark next day</button>
+              <button id="clear-days" type="button">Clear days</button>
+            </div>
+          </details>
+        </section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

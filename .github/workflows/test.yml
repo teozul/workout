@@ -1,0 +1,58 @@
+name: Test and publish
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workout-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Run tests and check the coverage badge
+        run: node scripts/coverage.mjs --check
+      - name: Package website
+        if: github.ref == 'refs/heads/main'
+        run: |
+          mkdir _site
+          cp index.html _site/
+          cp -R src _site/
+          cp manifest.webmanifest service-worker.js pwa-register.js _site/
+          cp -R icons _site/
+          sed -i "s/__WORKOUT_CACHE_VERSION__/${GITHUB_SHA}/" _site/service-worker.js
+      - name: Upload website
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./_site
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v6
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

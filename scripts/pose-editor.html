@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workout Coach Pose Editor</title>
+  <link rel="stylesheet" href="../src/styles.css">
+  <script defer src="../src/exercises.js"></script>
+  <script defer src="../src/poses.js"></script>
+  <script defer src="../src/illustration.js"></script>
+  <script defer src="./pose-editor.js"></script>
+  <style>
+    main > p { margin-bottom: 1rem; }
+    a { color: var(--accent); }
+    .editor-fields, label { display: grid; gap: 0.4rem; }
+    .editor-fields { gap: 0.75rem; }
+    .editor-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .editor-fields input, .editor-fields textarea, #snippet {
+      min-width: 0;
+      min-height: 44px;
+      padding: 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 0.6rem;
+      background: #141c17;
+      color: var(--text);
+      font: inherit;
+    }
+    .coordinate-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; }
+    #pose-canvas { cursor: grab; touch-action: none; }
+    #pose-canvas:active { cursor: grabbing; }
+    #preview-caption { min-height: 1.5em; }
+    #export { margin-top: 0.85rem; }
+    #snippet { width: 100%; resize: vertical; font: 0.85rem ui-monospace, monospace; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <h1>Pose editor</h1>
+    <a href="../index.html">Workout Coach</a>
+  </header>
+  <main>
+    <p class="muted">Start from an existing exercise and drag the joints or edit their coordinates. Each pose has one caption.</p>
+    <noscript><p>Enable JavaScript to edit and preview poses.</p></noscript>
+    <p id="canvas-unavailable" role="status" hidden>The pose editor needs a browser with Canvas rendering.</p>
+    <div class="dashboard" id="editor" hidden>
+      <section class="card editor-fields" aria-label="Pose preview">
+        <div class="viewer">
+          <canvas id="pose-canvas" width="720" height="528" role="img" aria-label="Exercise illustration preview"></canvas>
+        </div>
+        <p id="preview-caption"></p>
+        <div class="editor-actions">
+          <button id="preview" type="button">Play loop</button>
+        </div>
+        <label>Joint <select id="joint"></select></label>
+        <div class="coordinate-fields">
+          <label>X <input id="joint-x" type="number" min="0" max="360" step="1" required></label>
+          <label>Y <input id="joint-y" type="number" min="0" max="264" step="1" required></label>
+        </div>
+      </section>
+      <section class="card editor-fields" aria-label="Exercise poses">
+        <label>Start from <select id="preset"></select></label>
+        <button id="load-preset" type="button">Load as draft</button>
+        <label>Exercise ID <input id="exercise-id" required pattern="[a-z][a-z0-9_]*" spellcheck="false"></label>
+        <label>View
+          <select id="view">
+            <option value="front">Front</option>
+            <option value="left">Side facing left</option>
+            <option value="mat">On the mat</option>
+            <option value="seated">Seated</option>
+            <option value="wall">At a wall</option>
+            <option value="wall-side">Back against a wall</option>
+          </select>
+        </label>
+        <label>Loop length in milliseconds (0 for a hold)
+          <input id="period" type="number" min="0" step="1" required>
+        </label>
+        <label>Pose <select id="pose-step"></select></label>
+        <div class="editor-actions">
+          <button id="add-pose" type="button">Duplicate pose</button>
+          <button id="remove-pose" type="button">Remove pose</button>
+        </div>
+        <label>Caption <textarea id="caption" rows="2" required></textarea></label>
+      </section>
+    </div>
+    <section class="card editor-fields" id="export" aria-labelledby="export-title" hidden>
+      <h2 id="export-title">Pose definition</h2>
+      <p id="export-note" class="muted" role="status"></p>
+      <textarea id="snippet" aria-label="Pose definition for src/poses.js" readonly rows="8" spellcheck="false"></textarea>
+      <div class="editor-actions">
+        <button id="select-code" type="button">Select code</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

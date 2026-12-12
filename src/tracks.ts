@@ -12,7 +12,7 @@ export const tracks: Track[] = [
       },
       {
         id: 'core', label: 'Core', toggle: 'includeCore', work: 'coreWork', rest: 'coreRest',
-        exerciseIds: ['flutter', 'leg_drops', 'hip_raises', 'russian', 'tai_chi_base', 'reverse_plank'],
+        exerciseIds: ['flutter', 'leg_drops', 'hip_raises', 'russian', 'reverse_plank', 'tai_chi_base'],
       },
       {
         id: 'ski', label: 'Legs', toggle: 'includeSki', work: 'coreWork', rest: 'skiRest',

@@ -309,13 +309,24 @@ demo('tai_chi_base', 'front', 0,
     leftLeg: [[168, 222], [229, 224], [284, 226], [287, 211]],
     rightLeg: [[175, 223], [236, 225], [291, 227], [294, 212]],
   };
-  const lifted = {
+  const braced = {
     ...setup,
-    leftLeg: [[168, 196], [229, 211], [284, 226], [287, 211]],
-    rightLeg: [[175, 197], [236, 212], [291, 227], [294, 212]],
+    head: [[60, 131]],
+    leftArm: [[96, 160], [96, 226], [142, 226]],
+    rightArm: [[103, 160], [105, 226], [151, 226]],
+    leftLeg: [[168, 192], [229, 207], [284, 226], [287, 211]],
+    rightLeg: [[175, 193], [236, 208], [291, 227], [294, 212]],
+  };
+  const lifted = {
+    ...braced,
+    head: [[60, 131]],
+    leftArm: [[96, 160], [96, 226], [142, 226]],
+    rightArm: [[103, 160], [105, 226], [151, 226]],
+    leftLeg: [[168, 185], [229, 205], [284, 226], [287, 211]],
+    rightLeg: [[175, 186], [236, 206], [291, 227], [294, 212]],
   };
   demo('reverse_plank', 'mat', 0,
-    ['Setup: place your elbows under your shoulders and point your forearms toward your feet.', setup],
+    ['Setup: brace on your forearms with elbows under your shoulders and heels planted.', braced],
     ['Hold your lifted hips by pressing through your forearms and heels.', lifted],
     ['Lower your hips to the mat with control.', setup]);
 }

@@ -33,7 +33,7 @@ its default timing.
 | Section | Exercises |
 | --- | --- |
 | Daily movement · 9 | Lymphatic hops, body waves, trunk twists, arm swings, dead arms, golf swings, marches, ballet squats, wall sit |
-| Core · 6 | Flutter kicks, single-leg drops, knee tucks, Russian twists, tai chi base pose, forearm reverse plank |
+| Core · 6 | Flutter kicks, single-leg drops, knee tucks, Russian twists, forearm reverse plank, tai chi base pose |
 | Legs · 3 | Split jumps, lateral jump to curtsy squat, single-leg reach |
 | Cooldown · 2 | Legs up the wall, seated butterfly stretch |
 

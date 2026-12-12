@@ -43,6 +43,11 @@ test('Full-body circuit runs each exercise once with one minute of movement and 
   ]);
 });
 
+test('default Core track places forearm reverse plank immediately before tai chi base pose', () => {
+  const core = firstTrack.sections.find(section => section.id === 'core');
+  assert.deepEqual(core.exerciseIds.slice(-2), ['reverse_plank', 'tai_chi_base']);
+});
+
 test('tracks refer to catalog exercises and each exercise has a focus', () => {
   const byId = new Map(exercises.map(move => [move.id, move]));
   for (const track of tracks) {
@@ -96,8 +101,8 @@ test('forearm reverse plank sets the shoulders over planted elbows before liftin
   assert.match(poses.reverse_plank.frames[0].caption, /setup/i);
   assert.match(poses.reverse_plank.frames[1].caption, /hold/i);
   assert.match(poses.reverse_plank.frames[2].caption, /lower/i);
-  const [setup, lifted] = poses.reverse_plank.frames.map(frame => frame.pose);
-  for (const pose of [setup, lifted]) {
+  const [braced, lifted, lowered] = poses.reverse_plank.frames.map(frame => frame.pose);
+  for (const pose of [braced, lifted, lowered]) {
     assert.ok(Math.abs(pose.leftArm[1][0] - pose.leftArm[0][0]) < 5);
     assert.ok(pose.leftArm[1][1] > pose.leftArm[0][1]);
     assert.ok(pose.leftArm[2][0] > pose.leftArm[1][0]);
@@ -105,7 +110,15 @@ test('forearm reverse plank sets the shoulders over planted elbows before liftin
     assert.ok(pose.leftLeg[2][1] >= 225 && pose.leftLeg[2][1] <= 228);
     assert.ok(pose.leftLeg[3][1] < pose.leftLeg[2][1]);
   }
-  assert.ok(lifted.leftLeg[0][1] < setup.leftLeg[0][1]);
+  assert.ok(braced.leftLeg[0][1] < lowered.leftLeg[0][1]);
+  assert.ok(lifted.leftLeg[0][1] < braced.leftLeg[0][1]);
+  assert.deepEqual(lifted.leftArm.slice(1), braced.leftArm.slice(1));
+  assert.deepEqual(lifted.rightArm.slice(1), braced.rightArm.slice(1));
+  assert.ok(lifted.leftLeg[0][1] < lifted.leftLeg[1][1]);
+  assert.ok(lifted.leftLeg[1][1] < lifted.leftLeg[2][1]);
+  assert.ok(Math.abs((lifted.leftLeg[0][1] - lifted.leftArm[0][1]) - 25) <= 2);
+  assert.ok(lifted.leftArm[1][1] >= 225 && lifted.leftArm[1][1] <= 228);
+  assert.ok(lifted.leftLeg[2][1] >= 225 && lifted.leftLeg[2][1] <= 228);
   assert.equal(poses.reverse_plank.period, 0);
 });
 

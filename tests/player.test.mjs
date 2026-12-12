@@ -184,8 +184,11 @@ test('the player starts, pauses, navigates, recovers, finishes and restarts', ()
   assert.equal(get('title').textContent, 'Single-leg drops');
 
   planButtons()[13].click();
-  assert.equal(get('title').textContent, 'Tai chi base pose');
+  assert.equal(get('title').textContent, 'Forearm reverse plank');
   assert.equal(get('countdown').textContent, '1:00');
+  assert.match(get('frame-caption').textContent, /setup.*heels planted/i);
+  planButtons()[14].click();
+  assert.equal(get('title').textContent, 'Tai chi base pose');
   assert.match(get('frame-caption').textContent, /knees softly bent.*arms raised and rounded/);
 
   planButtons().at(-1).click();

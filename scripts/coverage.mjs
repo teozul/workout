@@ -31,9 +31,11 @@ function renderBadge(lines) {
 
 try {
   const result = spawnSync(process.execPath, [
+    '--experimental-strip-types',
     '--test',
     '--experimental-test-coverage',
     '--test-coverage-include=src/*.js',
+    '--test-coverage-include=src/*.ts',
     '--test-reporter=spec',
     '--test-reporter-destination=stdout',
     '--test-reporter=lcov',
@@ -45,7 +47,8 @@ try {
   } else {
     const report = readFileSync(lcovPath, 'utf8').replaceAll('\r\n', '\n');
     const covered = new Set([...report.matchAll(/^SF:(.+)$/gm)].map(([, path]) => path.split(/[\\/]/).at(-1)));
-    const sourceFiles = readdirSync(new URL('src/', root)).filter(name => name.endsWith('.js'));
+    const sourceFiles = readdirSync(new URL('src/', root))
+      .filter(name => /\.(js|ts)$/.test(name) && !['main.ts', 'types.ts'].includes(name));
     const missing = sourceFiles.filter(name => !covered.has(name));
     if (missing.length) throw new Error('Missing coverage for ' + missing.join(', '));
 

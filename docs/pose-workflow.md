@@ -9,9 +9,11 @@ coordinates and captions.
 
 1. Write the setup, action, and return cues for the movement. For a hold, choose
    the setup and the held position, or just the held position when it is clear.
-2. Open [the pose editor](../scripts/pose-editor.html) directly in a browser.
-   Choose a starting exercise with a similar body position and select **Load as
-   draft**. Enter the new exercise ID. Keep the existing ID when revising a demo.
+2. From the project root, run `npm run dev`. Open
+   [the pose editor](../scripts/pose-editor.html) from the local Vite server.
+   This development-only page is not part of the production site. Choose a
+   starting exercise with a similar body position and select **Load as draft**.
+   Enter the new exercise ID. Keep the existing ID when revising a demo.
 3. Choose one view for the sequence. Front views show side-to-side movement and
    stance width. Side views show hinges and how limbs move forward or back.
    Mat, seated, and wall views include their support surfaces.
@@ -25,12 +27,12 @@ coordinates and captions.
 
 ## Add it to the workout
 
-- Copy **Pose definition** into [src/poses.js](../src/poses.js) before the line
-  that assigns the catalog to `WorkoutCoach.poses`. For a revision, replace the
-  existing definition. Drafts stay in the editor until you copy them.
+- Copy **Pose definition** into [src/poses.ts](../src/poses.ts) in the exercise
+  catalog. For a revision, replace the existing definition. Drafts stay in the
+  editor until you copy them.
 - Add the same ID, instructions, and focus tags to
-  [src/exercises.js](../src/exercises.js). Add the ID to a section in
-  [src/tracks.js](../src/tracks.js).
+  [src/exercises.ts](../src/exercises.ts). Add the ID to a section in
+  [src/tracks.ts](../src/tracks.ts).
 
 ## Review it
 
@@ -39,5 +41,6 @@ coordinates and captions.
 - In the workout player, check the complete loop at normal and half speed. Check
   the step-by-step view on a narrow screen. The important change should be clear
   even when you pause at an individual pose.
-- Run `node scripts/coverage.mjs` with Node.js 22 and `git diff --check`. The tests
-  cover catalog IDs, pose geometry, loop interpolation, and player controls.
+- Run `npm test`, `npm run typecheck`, `npm run build`, and `git diff --check`.
+  The tests cover catalog IDs, pose geometry, loop interpolation, and player
+  controls.

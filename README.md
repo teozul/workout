@@ -1,20 +1,34 @@
 # Workout Coach
 
+[Open Workout Coach](https://teozul.github.io/workout/)
+
 [![Test and publish](https://github.com/teozul/workout/actions/workflows/test.yml/badge.svg?branch=main&event=push)](https://github.com/teozul/workout/actions/workflows/test.yml)
-[![JavaScript line coverage](.github/badges/coverage.svg)](#verify)
+[![Line coverage](.github/badges/coverage.svg)](#development)
 
-Follow a workout track on your phone or desktop. Each exercise shows what it
-works and how to do it, with original illustrations for every movement.
-Play a demo at normal or half speed, or step through the poses at your own pace.
-The timer guides you through movement and recovery.
+Workout Coach guides you through a timed exercise circuit on a phone or desktop.
+It shows each exercise's focus areas and instructions, with original pose
+illustrations. Play a demonstration at normal or half speed, or move through
+its poses step by step. The timer includes recovery intervals.
 
-Open [`index.html`](index.html) with the `src/` folder beside it, then choose
-**Start workout**. Adjust the sections and timing under **Workout
-settings**.
+Choose **Start workout** to begin. Use **Workout settings** to select sections
+and change work and recovery times. The 64-day tracker helps you record
+completed workouts.
 
-## First track · Full-body circuit
+## Install and offline use
 
-**20 exercises · 24 minutes 45 seconds by default**
+Open the site once while online. The app saves its shell for offline use. On
+iPhone or iPad, open the site in Safari, tap **Share**, then choose **Add to
+Home Screen**. In Chrome, open the browser menu and choose **Install app** or
+**Add to Home screen**.
+
+Workout timing choices and tracker days are stored in your browser's local
+storage. They stay on that device and browser, and are not synced to an
+account. Clearing that browser's site data removes them.
+
+## Full-body circuit
+
+The default track has **20 exercises** and takes **24 minutes 45 seconds** with
+its default timing.
 
 | Section | Exercises |
 | --- | --- |
@@ -23,48 +37,46 @@ settings**.
 | Legs · 3 | Split jumps, lateral jump to curtsy squat, single-leg reach |
 | Cooldown · 2 | Legs up the wall, seated butterfly stretch |
 
-The circuit runs each exercise once, with 60 seconds of movement and 15 seconds
-of recovery between exercises by default. To replace saved
-timings, select **Workout settings → Restore defaults**. Focus tags include
-muscle groups such as glutes and abdominals, skills such as balance, and
-cooldown goals such as relaxation.
+The default circuit uses 60 seconds of movement and 15 seconds of recovery
+between exercises. Restore these choices in **Workout settings → Restore
+defaults**. Focus tags describe muscles, movement skills, and recovery goals.
 
-## Add a track
+## Development
 
-- Define the track's sections, exercise order, and timing in [`src/tracks.js`](src/tracks.js). The track picker appears when a second track is registered.
-- Reuse exercise IDs from [`src/exercises.js`](src/exercises.js). For a new exercise, add focus tags and instructions, then follow the [pose authoring workflow](docs/pose-workflow.md) to create its original demonstration.
-- The shared interval engine and player run every track.
+Use Node.js 22.12 or later and npm. From the project root, run:
 
-The app uses HTML, CSS, and JavaScript. To serve it locally, run
-`python3 -m http.server 8000 --bind 127.0.0.1` from the project root and open
-[localhost:8000](http://127.0.0.1:8000/).
+```sh
+npm ci
+npm run dev
+```
 
-## Publish on GitHub Pages
+Open the local URL printed by Vite. For a local checkout, start Vite; the
+public link above needs no setup. Opening `index.html` directly is not
+supported because the app uses browser modules and TypeScript.
 
-In the repository's [Pages settings](https://github.com/teozul/workout/settings/pages),
-set **Build and deployment → Source** to **GitHub Actions**. The **Test and
-publish** workflow deploys pushes to `main` after the tests and coverage check
-pass. It publishes `index.html`, `src/`, the web manifest, the service worker,
-the registration script, and the app icons. To deploy a commit already
-on `main`, open the [workflow](https://github.com/teozul/workout/actions/workflows/test.yml)
-and choose **Run workflow** on `main`.
+Run checks and create a production build with:
 
-After deployment, the default site URL is
+```sh
+npm test
+npm run typecheck
+npm run build
+```
+
+The build output is in `dist/`. GitHub Actions runs verification and publishes
+the production build to GitHub Pages when changes reach `main`. Set the
+repository's [Pages settings](https://github.com/teozul/workout/settings/pages)
+to **GitHub Actions**. The public site is
 [teozul.github.io/workout/](https://teozul.github.io/workout/).
 
-## Install for offline use
+## Add a track or exercise
 
-Open the deployed site once while online. The app shell is then available when
-you are offline. On iPhone or iPad, open the site in Safari, tap **Share**, then
-choose **Add to Home Screen**. In Chrome, open the site menu and choose
-**Install app** or **Add to Home screen**.
+Define track sections, exercise IDs, and timing defaults in
+[`src/tracks.ts`](src/tracks.ts). Reuse exercise IDs from
+[`src/exercises.ts`](src/exercises.ts). Add exercise instructions and focus
+tags to that catalog, then use the [pose authoring workflow](docs/pose-workflow.md)
+to create or revise its demonstration. The shared player supports each track.
 
-The installable app works on the deployed HTTPS site and on a local HTTP server
-at `localhost`.
-Opening `index.html` directly still works, but browsers do not enable offline
-service workers for `file://` URLs.
-
-## Verify
-
-Run `node scripts/coverage.mjs` with Node.js 22 and commit any refreshed coverage
-badge. GitHub Actions runs the tests and checks the badge on every push.
+The catalog lives in `src/exercises.ts` and `src/tracks.ts`. The player is in
+`src/app.ts`; timeline logic is in `src/workout.ts`; tracker behavior is in
+`src/tracker.ts`; pose data and drawing are in `src/poses.ts` and
+`src/illustration.ts`; and demo playback is in `src/demo.ts`.

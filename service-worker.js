@@ -3,19 +3,7 @@ const CACHE_PREFIX = 'workout-coach-' + encodeURIComponent(new URL(self.registra
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const APP_SHELL = [
   './',
-  './index.html',
-  './pwa-register.js',
-  './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './src/styles.css',
-  './src/exercises.js',
-  './src/tracks.js',
-  './src/workout.js',
-  './src/poses.js',
-  './src/illustration.js',
-  './src/demo.js',
-  './src/app.js',
+  ...__WORKOUT_APP_ASSETS__,
 ];
 
 self.addEventListener('install', event => {

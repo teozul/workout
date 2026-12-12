@@ -1,17 +1,25 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { createContext, Script } from 'node:vm';
+import { Script } from 'node:vm';
+import ts from 'typescript';
 
-const page = new URL('../scripts/pose-editor.html', import.meta.url);
-const html = await readFile(page, 'utf8');
-const scripts = await Promise.all(
-  Array.from(html.matchAll(/<script defer src="([^"]+)"><\/script>/g), async ([, path]) => {
-    const url = new URL(path, page);
-    return new Script(await readFile(url, 'utf8'), { filename: fileURLToPath(url) });
-  }),
-);
+const html = await readFile(new URL('../scripts/pose-editor.html', import.meta.url), 'utf8');
+
+async function loadTypeScript(path) {
+  const source = await readFile(new URL(path, import.meta.url), 'utf8');
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  });
+  return import('data:text/javascript;base64,' + Buffer.from(outputText).toString('base64'));
+}
+
+const [exerciseCatalog, poseCatalog, illustration, editor] = await Promise.all([
+  loadTypeScript('../src/exercises.ts'),
+  loadTypeScript('../src/poses.ts'),
+  loadTypeScript('../src/illustration.ts'),
+  import('../scripts/pose-editor-controller.js'),
+]);
 
 class Control extends EventTarget {
   selectedIndex = 0;
@@ -46,34 +54,46 @@ class Control extends EventTarget {
 
 function boot() {
   const elements = new Map(Array.from(html.matchAll(/\bid="([^"]+)"/g), ([, id]) => [id, new Control()]));
-  const get = id => elements.get(id);
   let render;
-  const context = createContext({
-    document: { getElementById: get },
+  Object.assign(globalThis, {
+    document: { getElementById: id => elements.get(id) },
     window: { confirm: () => true },
-    structuredClone,
     Option: class {
       constructor(text, value = text) { this.value = String(value); }
     },
     requestAnimationFrame(next) { render = next; return 1; },
     cancelAnimationFrame() { render = undefined; },
   });
-  for (const script of scripts) script.runInContext(context);
+  editor.initializePoseEditor({
+    exercises: exerciseCatalog.exercises,
+    poses: poseCatalog.poses,
+    ...illustration,
+  });
   return {
-    get,
+    get: id => elements.get(id),
     drawAt(time) { render(time); },
     export() {
       let definition;
-      new Script(get('snippet').value).runInNewContext({ demo(...args) { definition = args; } });
+      new Script(elements.get('snippet').value).runInNewContext({ demo(...args) { definition = args; } });
       return structuredClone(definition);
     },
-    original: context.WorkoutCoach.poses,
+    original: poseCatalog.poses,
   };
 }
 
+test('the editor page loads through its Vite module entry and stays outside the production page', async () => {
+  const bootstrap = await readFile(new URL('../scripts/pose-editor.ts', import.meta.url), 'utf8');
+  assert.match(html, /<script type="module" src="\.\/pose-editor\.ts"><\/script>/);
+  assert.match(html, /development-only page/i);
+  assert.match(bootstrap, /from '\.\.\/src\/exercises\.ts'/);
+  assert.match(bootstrap, /from '\.\.\/src\/poses\.ts'/);
+  assert.match(bootstrap, /from '\.\.\/src\/illustration\.ts'/);
+  assert.match(bootstrap, /from '\.\/pose-editor-controller\.js'/);
+  assert.doesNotMatch(await readFile(new URL('../index.html', import.meta.url), 'utf8'), /pose-editor/);
+});
+
 test('the editor can draft, preview and export a new pose without changing the preset', () => {
-  const editor = boot();
-  const { get, original } = editor;
+  const { get, original, export: exportDefinition, drawAt } = boot();
   assert.equal(get('editor').hidden, false);
   get('exercise-id').change('input', 'ankle_bounce');
   get('joint-x').change('change', '184');
@@ -82,7 +102,7 @@ test('the editor can draft, preview and export a new pose without changing the p
   get('caption').change('input', 'Hold for a beat.');
   assert.equal(get('select-code').disabled, false);
 
-  const [id, view, period, first, second] = editor.export();
+  const [id, view, period, first, second] = exportDefinition();
   assert.equal(id, 'ankle_bounce');
   assert.equal(view, 'front');
   assert.equal(period, original.hops.period);
@@ -92,30 +112,28 @@ test('the editor can draft, preview and export a new pose without changing the p
   assert.equal(original.hops.frames.length, 4);
 
   get('preview').click();
-  editor.drawAt(0);
-  editor.drawAt(period / 5 + 1);
+  drawAt(0);
+  drawAt(period / 5 + 1);
   assert.equal(get('preview-caption').textContent, second[0]);
   get('preview').click();
   get('remove-pose').click();
-  assert.equal(editor.export().length, 3 + original.hops.frames.length);
+  assert.equal(exportDefinition().length, 3 + original.hops.frames.length);
 });
 
 test('a hold can export one pose and rejects a positive loop length', () => {
-  const editor = boot();
-  const { get } = editor;
+  const { get, export: exportDefinition } = boot();
   get('preset').value = 'legs_wall';
   get('load-preset').click();
   assert.equal(get('preview').disabled, true);
   assert.equal(get('remove-pose').disabled, true);
-  assert.deepEqual(editor.export().slice(0, 3), ['legs_wall', 'wall', 0]);
+  assert.deepEqual(exportDefinition().slice(0, 3), ['legs_wall', 'wall', 0]);
   get('period').change('input', '1500');
   assert.equal(get('select-code').disabled, true);
   assert.match(get('export-note').textContent, /at least two poses/);
 });
 
 test('dragging a joint in the mat view exports the underlying pose coordinates', () => {
-  const editor = boot();
-  const { get } = editor;
+  const { get, export: exportDefinition } = boot();
   get('preset').value = 'flutter';
   get('load-preset').click();
   const canvas = get('pose-canvas');
@@ -128,5 +146,5 @@ test('dragging a joint in the mat view exports the underlying pose coordinates',
   pointer('pointermove', 85, 221);
   canvas.dispatchEvent(new Event('lostpointercapture'));
   pointer('pointermove', 90, 223);
-  assert.deepEqual(editor.export()[3][1].head, [[85, 221]]);
+  assert.deepEqual(exportDefinition()[3][1].head, [[85, 221]]);
 });

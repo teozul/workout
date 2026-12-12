@@ -5,10 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Workout Coach Pose Editor</title>
   <link rel="stylesheet" href="../src/styles.css">
-  <script defer src="../src/exercises.js"></script>
-  <script defer src="../src/poses.js"></script>
-  <script defer src="../src/illustration.js"></script>
-  <script defer src="./pose-editor.js"></script>
+  <script type="module" src="./pose-editor.ts"></script>
   <style>
     main > p { margin-bottom: 1rem; }
     a { color: var(--accent); }
@@ -21,7 +18,7 @@
       padding: 0.5rem;
       border: 1px solid var(--border);
       border-radius: 0.6rem;
-      background: #141c17;
+      background: #191512;
       color: var(--text);
       font: inherit;
     }
@@ -39,6 +36,7 @@
     <a href="../index.html">Workout Coach</a>
   </header>
   <main>
+    <p class="muted">This development-only page is available from the local Vite server.</p>
     <p class="muted">Start from an existing exercise and drag the joints or edit their coordinates. Each pose has one caption.</p>
     <noscript><p>Enable JavaScript to edit and preview poses.</p></noscript>
     <p id="canvas-unavailable" role="status" hidden>The pose editor needs a browser with Canvas rendering.</p>
@@ -85,7 +83,7 @@
     <section class="card editor-fields" id="export" aria-labelledby="export-title" hidden>
       <h2 id="export-title">Pose definition</h2>
       <p id="export-note" class="muted" role="status"></p>
-      <textarea id="snippet" aria-label="Pose definition for src/poses.js" readonly rows="8" spellcheck="false"></textarea>
+      <textarea id="snippet" aria-label="Pose definition for src/poses.ts" readonly rows="8" spellcheck="false"></textarea>
       <div class="editor-actions">
         <button id="select-code" type="button">Select code</button>
       </div>

@@ -1,0 +1,16 @@
+{
+  "name": "workout-coach",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test",
+    "coverage": "node scripts/coverage.mjs"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vite": "~7.2.2"
+  }
+}

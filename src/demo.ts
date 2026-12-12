@@ -1,30 +1,31 @@
-(() => {
-  'use strict';
+import { poses } from './poses.ts';
+import { drawPose, samplePose } from './illustration.ts';
+import type { DemoController, Exercise, Illustration } from './types.ts';
 
-  const { poses, drawPose, samplePose } = globalThis.WorkoutCoach;
-  const get = id => document.getElementById(id);
+const get = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
-  function createDemo() {
+export function createDemo(): DemoController {
     const motionPanel = get('motion-panel');
-    const motion = get('motion').getContext('2d');
-    const frame = get('frame').getContext('2d');
-    const dialog = get('frame-dialog');
-    const largeFrame = get('large-frame').getContext('2d');
+    const motion = get<HTMLCanvasElement>('motion').getContext('2d');
+    const frame = get<HTMLCanvasElement>('frame').getContext('2d');
+    const dialog = get<HTMLDialogElement>('frame-dialog');
+    const largeFrame = get<HTMLCanvasElement>('large-frame').getContext('2d');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const play = get('play-motion');
+    const play = get<HTMLButtonElement>('play-motion');
     const motionCaption = get('motion-caption');
-    let currentMove;
-    let illustration;
+    let currentMove: Exercise | undefined;
+    let illustration: Illustration | null = null;
     let view = 'motion';
     let frameIndex = 0;
     let halfSpeed = false;
     let workoutPlaying = false;
-    let previewPlaying = null;
-    let request = null;
-    let lastTime = null;
+    let previewPlaying: boolean | null = null;
+    let request: number | null = null;
+    let lastTime: number | null = null;
     let position = 0;
 
-    function drawAnimation() {
+    function drawAnimation(): void {
+      if (!illustration || !motion) return;
       const { pose, caption } = samplePose(illustration, position);
       drawPose(motion, illustration.view, pose);
       if (motionCaption.textContent !== caption) {
@@ -32,14 +33,15 @@
       }
     }
 
-    function animate(time) {
+    function animate(time: number): void {
+      if (!illustration) return;
       if (lastTime !== null) position = (position + (time - lastTime) * (halfSpeed ? 0.5 : 1)) % illustration.period;
       lastTime = time;
       drawAnimation();
       request = requestAnimationFrame(animate);
     }
 
-    function syncPlayback() {
+    function syncPlayback(): void {
       const autoplay = workoutPlaying && !reducedMotion.matches;
       const playing = illustration?.period && !motionPanel.hidden && (previewPlaying ?? autoplay);
       if (playing && request === null) request = requestAnimationFrame(animate);
@@ -51,7 +53,8 @@
       play.textContent = playing ? 'Pause demo' : 'Play demo';
     }
 
-    function showFrame() {
+    function showFrame(): void {
+      if (!illustration || !frame || !currentMove) return;
       const { frames } = illustration;
       const { caption, pose } = frames[frameIndex];
       const text = frames.length > 1 ? (frameIndex + 1) + ' / ' + frames.length + ' · ' + caption : caption;
@@ -59,13 +62,14 @@
       frame.canvas.setAttribute('aria-label', currentMove.name + '. ' + caption);
       get('frame-caption').textContent = text;
       if (dialog.open) {
+        if (!largeFrame) return;
         drawPose(largeFrame, illustration.view, pose);
         largeFrame.canvas.setAttribute('aria-label', currentMove.name + '. ' + caption);
         get('large-frame-caption').textContent = text;
       }
     }
 
-    function render() {
+    function render(): void {
       get('demonstration').hidden = !illustration;
       const showMotion = Boolean(illustration?.period) && view === 'motion';
       motionPanel.hidden = !showMotion;
@@ -80,7 +84,7 @@
       get('frame-next').hidden = illustration.frames.length < 2;
       get('large-frame-controls').hidden = illustration.frames.length < 2;
 
-      if (showMotion) {
+      if (showMotion && motion && currentMove) {
         motion.canvas.setAttribute('aria-label', 'Animated illustration of ' + currentMove.name);
         drawAnimation();
       } else {
@@ -100,12 +104,14 @@
       previewPlaying = request === null;
       syncPlayback();
     });
-    get('speed').addEventListener('click', event => {
+    const speed = get<HTMLButtonElement>('speed');
+    speed.addEventListener('click', () => {
       halfSpeed = !halfSpeed;
-      event.currentTarget.setAttribute('aria-pressed', String(halfSpeed));
-      event.currentTarget.textContent = halfSpeed ? 'Use normal speed' : 'Play at half speed';
+      speed.setAttribute('aria-pressed', String(halfSpeed));
+      speed.textContent = halfSpeed ? 'Use normal speed' : 'Play at half speed';
     });
-    function stepFrame(offset) {
+    function stepFrame(offset: number): void {
+      if (!illustration) return;
       const count = illustration.frames.length;
       frameIndex = (frameIndex + offset + count) % count;
       showFrame();
@@ -128,12 +134,12 @@
     reducedMotion.addEventListener?.('change', syncPlayback);
 
     return {
-      setMove(move, upcoming) {
-        get('demo-title').textContent = upcoming ? 'Up next · ' + move.name : 'Demonstration';
+      setMove(move: Exercise | undefined, upcoming: boolean): void {
+        get('demo-title').textContent = upcoming ? 'Up next · ' + (move?.name ?? '') : 'Demonstration';
         if (move === currentMove) return;
         if (dialog.open) dialog.close();
         currentMove = move;
-        illustration = motion && frame && largeFrame ? poses[move?.id] : null;
+        illustration = motion && frame && largeFrame && move ? poses[move.id] ?? null : null;
         frameIndex = 0;
         position = 0;
         lastTime = null;
@@ -141,21 +147,18 @@
         render();
       },
 
-      setPlayback(animateWithWorkout) {
+      setPlayback(animateWithWorkout: boolean): void {
         if (workoutPlaying === animateWithWorkout) return;
         workoutPlaying = animateWithWorkout;
         previewPlaying = null;
         syncPlayback();
       },
 
-      reset() {
+      reset(): void {
         position = 0;
         frameIndex = 0;
         previewPlaying = null;
         render();
       },
     };
-  }
-
-  globalThis.WorkoutCoach.createDemo = createDemo;
-})();
+}

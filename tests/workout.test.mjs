@@ -1,31 +1,26 @@
 import assert from 'node:assert/strict';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { test } from 'node:test';
-import { Script } from 'node:vm';
-import '../src/exercises.js';
-import '../src/tracks.js';
-import '../src/workout.js';
-import '../src/poses.js';
-import '../src/illustration.js';
+import { exercises } from '../src/exercises.ts';
+import { tracks } from '../src/tracks.ts';
+import { buildTimeline, exerciseCount, formatTime, intervalAt, normalizeSettings, totalTime } from '../src/workout.ts';
+import { poses } from '../src/poses.ts';
+import { samplePose } from '../src/illustration.ts';
 
-const { exercises, tracks, poses, blendPoses, buildTimeline, exerciseCount, formatTime, intervalAt, normalizeSettings, totalTime } =
-  globalThis.WorkoutCoach;
 const [firstTrack] = tracks;
 const defaults = normalizeSettings(firstTrack);
 
-test('the local entry point loads classic scripts in dependency order', async () => {
+test('the local entry point starts the module app from a relative path', async () => {
   const page = new URL('../index.html', import.meta.url);
   const html = await readFile(page, 'utf8');
   const tags = html.match(/<script\b[^>]*>/g) ?? [];
-  const scripts = tags.map(tag => {
-    assert.match(tag, /\bdefer\b/);
-    assert.doesNotMatch(tag, /\btype\s*=/);
-    return tag.match(/\bsrc="([^"]+)"/)?.[1];
-  });
-  assert.deepEqual(scripts, ['./src/exercises.js', './src/tracks.js', './src/workout.js', './src/poses.js', './src/illustration.js', './src/demo.js', './pwa-register.js', './src/app.js']);
-  for (const src of scripts) {
-    new Script(await readFile(new URL(src, page), 'utf8'), { filename: src });
-  }
+  assert.equal(tags.length, 1);
+  assert.match(tags[0], /type="module"/);
+  assert.match(tags[0], /src="\.\/src\/main\.ts"/);
+  const entry = await readFile(new URL('./src/main.ts', page), 'utf8');
+  assert.match(entry, /mountWorkoutApp/);
+  assert.match(entry, /import\.meta\.env\.PROD/);
+  assert.match(entry, /registerPwa/);
 });
 
 test('Full-body circuit runs each exercise once with one minute of movement and 15 seconds of recovery', () => {
@@ -152,8 +147,9 @@ test('every exercise has original poses and captions with complete geometry', ()
     assert.ok(frames.length >= (period ? 2 : 1), id);
     for (const [index, { caption, pose }] of frames.entries()) {
       assert.ok(caption.trim(), id);
-      const next = frames[(index + 1) % frames.length].pose;
-      const transition = blendPoses(pose, next, 0.5);
+      const transition = period
+        ? samplePose(illustration, (index + 0.5) * period / frames.length).pose
+        : pose;
       for (const [part, count] of Object.entries({ head: 1, leftArm: 3, rightArm: 3, leftLeg: 4, rightLeg: 4 })) {
         assert.equal(pose[part].length, count, id + ': ' + part);
         for (const [x, y] of transition[part]) {

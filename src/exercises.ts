@@ -1,4 +1,6 @@
-globalThis.WorkoutCoach = { exercises: [
+import type { Exercise } from './types.ts';
+
+export const exercises: Exercise[] = [
   {
     "id": "hops",
     "name": "Lymphatic hops",
@@ -239,4 +241,4 @@ globalThis.WorkoutCoach = { exercises: [
       "Bring your knees back toward each other and straighten your legs to release."
     ]
   }
-] };
+];

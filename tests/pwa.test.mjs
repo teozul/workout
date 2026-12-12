@@ -1,54 +1,49 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
+import { registerPwa } from '../src/pwa.ts';
 
 const root = new URL('../', import.meta.url);
 const read = path => readFile(new URL(path, root), 'utf8');
+const build = spawnSync(process.execPath, ['scripts/build.mjs'], { cwd: root, encoding: 'utf8' });
+assert.equal(build.status, 0, build.stderr || build.stdout);
+const html = await read('dist/index.html');
+const worker = await read('dist/service-worker.js');
+const shellJson = worker.match(/\.\.\.(\[[^\]]*\])/s)?.[1];
+assert.ok(shellJson, 'the built worker must include its emitted app files');
+const shellPaths = JSON.parse(shellJson);
 
-test('the entry point declares a relative installable app shell', async () => {
-  const html = await read('index.html');
-  assert.match(html, /<link rel="manifest" href="\.\/manifest\.webmanifest">/);
-  assert.match(html, /<link rel="apple-touch-icon" href="\.\/icons\/icon-192\.png">/);
-  assert.match(html, /<script defer src="\.\/pwa-register\.js"><\/script>/);
-  assert.match(html, /<meta name="theme-color" content="#151a17">/);
-});
-
-test('the manifest uses a project-subpath-safe standalone start URL and app icons', async () => {
-  const manifest = JSON.parse(await read('manifest.webmanifest'));
+test('the built entry point keeps its installable resources relative', async () => {
+  assert.match(html, /<link rel="icon" type="image\/png" sizes="192x192" href="\.\//);
+  assert.match(html, /<link rel="manifest" href="\.\//);
+  assert.match(html, /<link rel="apple-touch-icon" href="\.\//);
+  assert.match(html, /<meta name="theme-color" content="#191512">/);
+  const manifestPath = html.match(/<link rel="manifest" href="\.\/([^\"]+)/)?.[1];
+  assert.ok(manifestPath);
+  const projectRoot = new URL('https://example.test/workout/');
+  const manifestUrl = new URL(manifestPath, projectRoot);
+  assert.equal(manifestUrl.pathname, '/workout/manifest.webmanifest');
+  const manifest = JSON.parse(await read('dist/manifest.webmanifest'));
+  assert.equal(manifest.theme_color, '#191512');
+  assert.equal(manifest.background_color, '#191512');
   assert.equal(manifest.id, './');
   assert.equal(manifest.start_url, './');
   assert.equal(manifest.scope, './');
   assert.equal(manifest.display, 'standalone');
-  assert.deepEqual(manifest.icons.map(icon => [icon.src, icon.sizes, icon.type]), [
-    ['./icons/icon-192.png', '192x192', 'image/png'],
-    ['./icons/icon-512.png', '512x512', 'image/png'],
-  ]);
   for (const icon of manifest.icons) {
-    const data = await readFile(new URL(icon.src, root));
-    assert.ok(data.length > 100, `${icon.src} must contain a PNG image`);
+    assert.equal(new URL(icon.src, manifestUrl).pathname.startsWith('/workout/icons/'), true);
+    const data = await readFile(new URL(`dist/${icon.src.slice(2)}`, root));
     assert.deepEqual([...data.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  }
+  for (const asset of shellPaths) {
+    const data = await read(`dist/${asset.slice(2)}`);
+    assert.ok(data.length > 0, `${asset} must exist in the app shell`);
   }
 });
 
-test('the service worker precaches all first-party app files before activation', async () => {
-  const worker = await read('service-worker.js');
-  for (const file of [
-    './',
-    './index.html',
-    './pwa-register.js',
-    './manifest.webmanifest',
-    './icons/icon-192.png',
-    './icons/icon-512.png',
-    './src/styles.css',
-    './src/exercises.js',
-    './src/tracks.js',
-    './src/workout.js',
-    './src/poses.js',
-    './src/illustration.js',
-    './src/demo.js',
-    './src/app.js',
-  ]) assert.ok(worker.includes(`'${file}'`), `${file} must be in the app shell`);
+test('the built worker precaches all emitted files and keeps cache operations scoped', async () => {
   assert.match(worker, /cache\.addAll\(shellRequests\)/);
   assert.match(worker, /url\.origin !== shellUrl\.origin/);
   assert.match(worker, /url\.search \|\| url\.hash/);
@@ -57,30 +52,32 @@ test('the service worker precaches all first-party app files before activation',
   assert.match(worker, /encodeURIComponent\(new URL\(self\.registration\.scope\)\.pathname\)/);
   assert.match(worker, /\.filter\(name => name\.startsWith\(CACHE_PREFIX\) && name !== CACHE_NAME\)/);
   assert.doesNotMatch(worker, /skipWaiting\(/);
+  assert.equal(new Set(shellPaths).size, shellPaths.length);
 });
 
-test('registration skips file URLs and registers the worker relative to the project path', async () => {
-  const registration = await read('pwa-register.js');
-  assert.match(registration, /location\.protocol === 'http:' \|\| location\.protocol === 'https:'/);
-  assert.match(registration, /navigator\.serviceWorker\.register\('\.\/service-worker\.js', \{ scope: '\.\/' \}\)/);
+test('service worker registration skips file URLs and resolves the worker from the deployed subpath', async () => {
   let loadHandler;
   const registrations = [];
-  const makeContext = protocol => ({
-    location: { protocol },
-    navigator: { serviceWorker: { register(...args) { registrations.push(args); return Promise.resolve(); } } },
-    window: { addEventListener(event, callback) { if (event === 'load') loadHandler = callback; } },
-  });
-  runInNewContext(registration, makeContext('file:'));
+  function environment(protocol, supportsServiceWorker = true) {
+    return {
+      protocol,
+      supportsServiceWorker,
+      onLoad(callback) { loadHandler = callback; },
+      register(...args) { registrations.push(args); return Promise.resolve(); },
+    };
+  }
+  registerPwa(environment('file:'));
   assert.equal(loadHandler, undefined);
-  runInNewContext(registration, makeContext('https:'));
+  registerPwa(environment('https:'));
   loadHandler();
   assert.equal(registrations.length, 1);
   assert.equal(registrations[0][0], './service-worker.js');
   assert.equal(registrations[0][1].scope, './');
+  registerPwa(environment('https:', false));
+  assert.equal(registrations.length, 1);
 });
 
-test('the service worker caches a complete shell and serves it offline without caching unrelated URLs', async () => {
-  const source = await read('service-worker.js');
+test('the worker caches a complete shell offline without intercepting unrelated URLs', async () => {
   const listeners = new Map();
   const records = new Map();
   const deleted = [];
@@ -99,7 +96,6 @@ test('the service worker caches a complete shell and serves it offline without c
           }
         },
         async match(request) { return entries.get(typeof request === 'string' ? request : request.url); },
-        put(request, response) { entries.set(request.url, response); return Promise.resolve(); },
       };
     },
     async keys() { return [...records.keys()]; },
@@ -121,21 +117,21 @@ test('the service worker caches a complete shell and serves it offline without c
     },
   });
   failInstall = true;
-  runInNewContext(source.replace('__WORKOUT_CACHE_VERSION__', 'failed'), makeWorkerContext());
+  runInNewContext(worker, makeWorkerContext());
   let failedInstall;
   listeners.get('install')({ waitUntil(promise) { failedInstall = promise; } });
   await assert.rejects(failedInstall, /one shell request failed/);
   assert.ok(records.has('workout-coach-%2Fworkout%2F-old'));
-  assert.equal(records.get('workout-coach-%2Fworkout%2F-failed').size, 2);
+  assert.equal(records.get('workout-coach-%2Fworkout%2F-' + worker.match(/const CACHE_VERSION = '([^']+)'/)?.[1]).size, 2);
   assert.deepEqual(deleted, []);
-  records.delete('workout-coach-%2Fworkout%2F-failed');
+  records.delete('workout-coach-%2Fworkout%2F-' + worker.match(/const CACHE_VERSION = '([^']+)'/)?.[1]);
 
   failInstall = false;
-  runInNewContext(source.replace('__WORKOUT_CACHE_VERSION__', 'test'), makeWorkerContext());
   let installPromise;
   listeners.get('install')({ waitUntil(promise) { installPromise = promise; } });
   await installPromise;
-  assert.equal(records.get('workout-coach-%2Fworkout%2F-test').size, 14);
+  const version = worker.match(/const CACHE_VERSION = '([^']+)'/)?.[1];
+  assert.equal(records.get('workout-coach-%2Fworkout%2F-' + version).size, shellPaths.length + 1);
   let activationPromise;
   listeners.get('activate')({ waitUntil(promise) { activationPromise = promise; } });
   await activationPromise;
@@ -151,16 +147,9 @@ test('the service worker caches a complete shell and serves it offline without c
     assert.equal(await (await offlineResponse).text(), cachedUrl);
   }
   assert.equal(fetchCount, 0);
-
   let intercepted = false;
-  listeners.get('fetch')({
-    request: new Request('https://example.test/workout/unlisted.json'),
-    respondWith() { intercepted = true; },
-  });
-  assert.equal(intercepted, false);
-  listeners.get('fetch')({
-    request: new Request('https://other.test/workout/index.html'),
-    respondWith() { intercepted = true; },
-  });
+  for (const url of ['https://example.test/workout/unlisted.json', 'https://other.test/workout/index.html']) {
+    listeners.get('fetch')({ request: new Request(url), respondWith() { intercepted = true; } });
+  }
   assert.equal(intercepted, false);
 });

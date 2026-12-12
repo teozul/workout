@@ -1,4 +1,6 @@
-globalThis.WorkoutCoach.tracks = [
+import type { Track } from './types.ts';
+
+export const tracks: Track[] = [
   {
     id: 'full-body-circuit',
     name: 'Full-body circuit',

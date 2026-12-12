@@ -1,20 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { createContext, Script } from 'node:vm';
+import { mountWorkoutApp } from '../src/app.ts';
+import { tracks } from '../src/tracks.ts';
 
 const page = new URL('../index.html', import.meta.url);
 const html = await readFile(page, 'utf8');
-const scripts = await Promise.all(
-  Array.from(html.matchAll(/<script defer src="([^"]+)"><\/script>/g), async ([, path]) => {
-    const file = new URL(path, page);
-    return new Script(await readFile(file, 'utf8'), { filename: fileURLToPath(file) });
-  }),
-);
 
-// Model the DOM operations used by the player so the real entry scripts can run
-// with a deterministic clock and without a browser or server.
 class Element extends EventTarget {
   attributes = new Map();
   children = [];
@@ -33,6 +25,7 @@ class Element extends EventTarget {
   showModal() { this.open = true; }
   close() { this.open = false; }
   getBoundingClientRect() { return this.bounds ?? { top: 0, bottom: 100 }; }
+  closest() { return null; }
   getContext() {
     this.width = 720;
     this.height = 528;
@@ -57,6 +50,12 @@ function boot({ storage = new Map(), reduceMotion = false, allowStorage = true, 
   const field = name => ['section-settings', 'timing-settings'].flatMap(id => get(id).children)
     .flatMap(label => label.children).find(input => input.name === name);
   form.elements = { namedItem: field };
+  let formChangeHandler;
+  const addFormListener = form.addEventListener.bind(form);
+  form.addEventListener = (type, listener, options) => {
+    if (type === 'change') formChangeHandler = listener;
+    else addFormListener(type, listener, options);
+  };
   const document = Object.assign(new EventTarget(), {
     createElement: () => new Element(),
     getElementById: get,
@@ -83,9 +82,15 @@ function boot({ storage = new Map(), reduceMotion = false, allowStorage = true, 
       };
     }
   }
-  const context = createContext({
+  const windowStub = {
+    AudioContext,
+    matchMedia: () => ({ matches: reduceMotion, addEventListener() {} }),
+    confirm: () => true,
+    setInterval(callback) { tick = callback; },
+  };
+  Object.assign(globalThis, {
     document,
-    window: { AudioContext, matchMedia: () => ({ matches: reduceMotion }), confirm: () => true },
+    window: windowStub,
     localStorage: {
       getItem(key) {
         if (!allowStorage) throw new Error('Storage unavailable');
@@ -99,8 +104,6 @@ function boot({ storage = new Map(), reduceMotion = false, allowStorage = true, 
     Option: class {
       constructor(text, value) { Object.assign(this, { text, value }); }
     },
-    performance: { now: () => time },
-    setInterval(callback) { tick = callback; },
     requestAnimationFrame(callback) {
       const id = ++nextFrame;
       animationFrames.set(id, callback);
@@ -108,9 +111,9 @@ function boot({ storage = new Map(), reduceMotion = false, allowStorage = true, 
     },
     cancelAnimationFrame(id) { animationFrames.delete(id); },
   });
-  for (const script of scripts.slice(0, -1)) script.runInContext(context);
-  if (additionalTrack) context.WorkoutCoach.tracks.push(additionalTrack);
-  scripts.at(-1).runInContext(context);
+  Object.defineProperty(globalThis, 'Element', { value: Element, configurable: true });
+  Object.defineProperty(globalThis, 'performance', { value: { now: () => time }, configurable: true });
+  mountWorkoutApp(additionalTrack ? [...tracks, additionalTrack] : tracks);
   return {
     get,
     tones,
@@ -127,9 +130,7 @@ function boot({ storage = new Map(), reduceMotion = false, allowStorage = true, 
       const input = field(name);
       if (input.type === 'checkbox') input.checked = value;
       else input.value = value;
-      const event = new Event('change');
-      Object.defineProperty(event, 'target', { value: input });
-      form.dispatchEvent(event);
+      formChangeHandler({ target: input });
     },
     planButtons: () => get('plan').children.flatMap(group => group.children.slice(1)),
   };

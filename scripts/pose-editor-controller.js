@@ -1,7 +1,4 @@
-(() => {
-  'use strict';
-
-  const { exercises, poses, drawPose, poseViewport, samplePose } = globalThis.WorkoutCoach;
+export function initializePoseEditor({ exercises, poses, drawPose, poseViewport, samplePose }) {
   const get = id => document.getElementById(id);
   const canvas = get('pose-canvas');
   const ctx = canvas.getContext('2d');
@@ -93,9 +90,9 @@
     });
     snippet.value = '  demo(' + [id, view.value, duration].map(value => JSON.stringify(value)).join(', ') +
       ',\n' + code.join(',\n') + ');';
-    note.textContent = Object.hasOwn(poses, id)
-      ? 'Replace the existing definition for ' + id + ' in src/poses.js.'
-      : 'Add this definition to src/poses.js and register the same ID in the exercise catalog.';
+      note.textContent = Object.hasOwn(poses, id)
+      ? 'Replace the existing definition for ' + id + ' in src/poses.ts.'
+      : 'Add this definition to src/poses.ts and register the same ID in the exercise catalog.';
   }
 
   function showSelectedJoint() {
@@ -255,4 +252,4 @@
   load(preset.value);
   get('editor').hidden = false;
   get('export').hidden = false;
-})();
+}

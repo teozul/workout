@@ -27,7 +27,12 @@ body { margin: 0; }
   padding-block: 0.85rem;
 }
 main { padding-bottom: 1.5rem; }
-.site-footer { padding-bottom: 1rem; }
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding-bottom: 1rem;
+}
 .site-footer a {
   display: inline-flex;
   align-items: center;

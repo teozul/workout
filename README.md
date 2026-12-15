@@ -2,6 +2,8 @@
 
 [Open Workout Coach](https://teozul.github.io/workout/)
 
+![Workout Coach showing the timer and exercise demonstration](docs/workout-coach.jpg)
+
 [![Test and publish](https://github.com/teozul/workout/actions/workflows/test.yml/badge.svg?branch=main&event=push)](https://github.com/teozul/workout/actions/workflows/test.yml)
 [![Line coverage](.github/badges/coverage.svg)](#development)
 
@@ -63,9 +65,7 @@ npm run build
 ```
 
 The build output is in `dist/`. GitHub Actions runs verification and publishes
-the production build to GitHub Pages when changes reach `main`. Set the
-repository's [Pages settings](https://github.com/teozul/workout/settings/pages)
-to **GitHub Actions**. The public site is
+the production build to GitHub Pages when changes reach `main`. The public site is
 [teozul.github.io/workout/](https://teozul.github.io/workout/).
 
 ## Add a track or exercise
@@ -80,3 +80,7 @@ The catalog lives in `src/exercises.ts` and `src/tracks.ts`. The player is in
 `src/app.ts`; timeline logic is in `src/workout.ts`; tracker behavior is in
 `src/tracker.ts`; pose data and drawing are in `src/poses.ts` and
 `src/illustration.ts`; and demo playback is in `src/demo.ts`.
+
+## License
+
+[MIT](LICENSE)

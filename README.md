@@ -29,7 +29,7 @@ account. Clearing that browser's site data removes them.
 
 ## Full-body circuit
 
-The default track has **20 exercises** and takes **24 minutes 45 seconds** with
+The default track has **21 exercises** and takes **26 minutes** with
 its default timing.
 
 | Section | Exercises |
@@ -37,7 +37,7 @@ its default timing.
 | Daily movement · 9 | Lymphatic hops, body waves, trunk twists, arm swings, dead arms, golf swings, marches, ballet squats, wall sit |
 | Core · 6 | Flutter kicks, single-leg drops, knee tucks, Russian twists, forearm reverse plank, tai chi base pose |
 | Legs · 3 | Split jumps, lateral jump to curtsy squat, single-leg reach |
-| Cooldown · 2 | Legs up the wall, seated butterfly stretch |
+| Cooldown · 3 | Alternating wall butterfly, legs up the wall, seated butterfly stretch |
 
 The default circuit uses 60 seconds of movement and 15 seconds of recovery
 between exercises. Restore these choices in **Workout settings → Restore

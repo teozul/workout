@@ -218,6 +218,18 @@ export const exercises: Exercise[] = [
     ]
   },
   {
+    "id": "wall_butterfly",
+    "name": "Alternating wall butterfly",
+    "focus": ["Inner thighs", "Hip mobility"],
+    "cue": "Slide one heel down the wall as that knee opens out, then switch sides.",
+    "safety": "Keep the movement gentle and stop if your hip or knee hurts.",
+    "steps": [
+      "Lie on your back with both heels high on the wall and your arms beside you.",
+      "Slide one heel down the wall and let that knee open outward. Keep the other leg up.",
+      "Slide the heel back up, then repeat with the other leg."
+    ]
+  },
+  {
     "id": "legs_wall",
     "name": "Legs up the wall",
     "focus": ["Recovery", "Relaxation"],

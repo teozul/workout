@@ -26,11 +26,11 @@ test('the local entry point starts the module app from a relative path', async (
 test('Full-body circuit runs each exercise once with one minute of movement and 15 seconds of recovery', () => {
   const timeline = buildTimeline(firstTrack, defaults);
   const activity = timeline.filter(interval => interval.type === 'exercise');
-  assert.equal(exerciseCount(firstTrack), 20);
-  assert.equal(activity.length, 20);
-  assert.equal(new Set(activity.map(interval => interval.move.id)).size, 20);
-  assert.equal(timeline.length - activity.length, 19);
-  assert.equal(totalTime(timeline), 24 * 60 + 45);
+  assert.equal(exerciseCount(firstTrack), 21);
+  assert.equal(activity.length, 21);
+  assert.equal(new Set(activity.map(interval => interval.move.id)).size, 21);
+  assert.equal(timeline.length - activity.length, 20);
+  assert.equal(totalTime(timeline), 26 * 60);
   for (const [index, interval] of timeline.entries()) {
     assert.equal(interval.start, timeline[index - 1]?.end ?? 0);
     assert.equal(interval.end - interval.start, interval.seconds);
@@ -39,7 +39,7 @@ test('Full-body circuit runs each exercise once with one minute of movement and 
   }
   assert.deepEqual(activity.map(interval => interval.section.id), [
     ...Array(9).fill('original'), ...Array(6).fill('core'),
-    ...Array(3).fill('ski'), ...Array(2).fill('cooldown'),
+    ...Array(3).fill('ski'), ...Array(3).fill('cooldown'),
   ]);
 });
 
@@ -66,7 +66,7 @@ test('older saved values work and invalid values fall back to defaults', () => {
   const migrated = normalizeSettings(firstTrack, { gentle: true, coreRounds: '2', skiRounds: '3', coreWork: '45', coreRest: 200, includeOriginal: false });
   assert.deepEqual(migrated, { ...defaults, coreWork: 45, includeOriginal: false });
   const timeline = buildTimeline(firstTrack, migrated);
-  assert.equal(timeline.filter(interval => interval.type === 'exercise').length, 11);
+  assert.equal(timeline.filter(interval => interval.type === 'exercise').length, 12);
 });
 
 test('lower-impact cues are not stored and exercise guidance has no alternative field', () => {
@@ -133,13 +133,29 @@ test('march setup keeps feet pointed forward', () => {
   }
 });
 
+test('wall butterfly alternates heels and opens the corresponding knee', () => {
+  const move = exercises.find(exercise => exercise.id === 'wall_butterfly');
+  assert.deepEqual(move.focus, ['Inner thighs', 'Hip mobility']);
+  const demo = poses.wall_butterfly;
+  assert.equal(demo.view, 'wall-front');
+  assert.ok(demo.period > 0);
+  const [start, left, reset, right] = demo.frames;
+  assert.deepEqual(start.pose, reset.pose);
+  assert.ok(left.pose.leftLeg[1][0] < start.pose.leftLeg[1][0]);
+  assert.ok(left.pose.leftLeg[2][1] > start.pose.leftLeg[2][1]);
+  assert.deepEqual(left.pose.rightLeg, start.pose.rightLeg);
+  assert.ok(right.pose.rightLeg[1][0] > start.pose.rightLeg[1][0]);
+  assert.ok(right.pose.rightLeg[2][1] > start.pose.rightLeg[2][1]);
+  assert.deepEqual(right.pose.leftLeg, start.pose.leftLeg);
+});
+
 test('cooldown can run by itself and all sections can be switched off', () => {
   const disabled = { ...defaults, includeOriginal: false, includeCore: false, includeSki: false };
   const cooldown = buildTimeline(firstTrack, disabled);
-  assert.equal(cooldown.length, 3);
-  assert.equal(totalTime(cooldown), 135);
+  assert.equal(cooldown.length, 5);
+  assert.equal(totalTime(cooldown), 210);
   assert.deepEqual(cooldown.filter(interval => interval.type === 'exercise').map(interval => interval.move.id),
-    ['legs_wall', 'butterfly_stretch']);
+    ['wall_butterfly', 'legs_wall', 'butterfly_stretch']);
   assert.deepEqual(buildTimeline(firstTrack, { ...disabled, includeCooldown: false }), []);
 });
 

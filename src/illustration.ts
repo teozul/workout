@@ -56,7 +56,7 @@ function drawFigure(ctx: CanvasRenderingContext2D, pose: Pose, view: string): vo
   const head = pose.head[0];
   const shoulders = midpoint(leftArm[0], rightArm[0]);
   const hips = midpoint(leftLeg[0], rightLeg[0]);
-  const profile = view !== 'front' && view !== 'seated';
+  const profile = view !== 'front' && view !== 'seated' && view !== 'wall-front';
   const facingLeft = view === 'left' || view === 'wall-side';
   const offset: Point = profile ? (facingLeft ? [-7, 0] : [0, 7]) : [0, 0];
   const edge = ([x, y]: Point, direction: number): Point => [x + offset[0] * direction, y + offset[1] * direction];
@@ -91,7 +91,13 @@ function drawPose(ctx: CanvasRenderingContext2D, view: string, pose: Pose): void
   ctx.scale(zoom, zoom);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  line(ctx, [[20, 233], [340, 233]], 1, colors.floor);
+  if (view === 'wall-front') {
+    line(ctx, [[20, 162], [340, 162]], 3, colors.floor);
+    polygon(ctx, [[145, 164], [215, 164], [286, 263], [74, 263]], colors.mat);
+  }
+  else {
+    line(ctx, [[20, 233], [340, 233]], 1, colors.floor);
+  }
   if (view === 'mat' || view === 'wall' || view === 'seated') {
     line(ctx, [[42, 232], [306, 232]], 4, colors.mat);
   }

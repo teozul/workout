@@ -20,7 +20,7 @@ export const tracks: Track[] = [
       },
       {
         id: 'cooldown', label: 'Cooldown', toggle: 'includeCooldown', duration: 60, restDuration: 15, recoveryBefore: 15,
-        exerciseIds: ['legs_wall', 'butterfly_stretch'],
+        exerciseIds: ['wall_butterfly', 'legs_wall', 'butterfly_stretch'],
       },
     ],
     timing: {

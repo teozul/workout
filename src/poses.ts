@@ -395,6 +395,24 @@ demo('tai_chi_base', 'front', 0,
     ['Return to standing. Switch legs on the next rep.', side]);
 }
 
+const wallFront: Pose = {
+  head: [[180, 236]],
+  leftArm: [[159, 207], [140, 217], [124, 224]],
+  rightArm: [[201, 207], [220, 217], [236, 224]],
+  leftLeg: [[168, 170], [166, 112], [165, 55], [156, 47]],
+  rightLeg: [[192, 170], [194, 112], [195, 55], [204, 47]],
+};
+const wallOpen: Pose = {
+  ...wallFront,
+  leftLeg: [[168, 170], [122, 137], [165, 99], [155, 91]],
+};
+
+demo('wall_butterfly', 'wall-front', 6000,
+  ['Start with both heels high. Slide one heel down.', wallFront],
+  ['With one knee open, slide that heel back up.', wallOpen],
+  ['Both legs are straight. Lower the other heel.', wallFront],
+  ['Bring the open knee in as you slide the heel up.', mirror(wallOpen)]);
+
 const atWall = move(supine, 112, 0);
 demo('legs_wall', 'wall', 0,
   ['Lie back with both heels resting against the wall.', {

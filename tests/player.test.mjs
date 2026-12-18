@@ -139,13 +139,13 @@ function boot({ storage = new Map(), reduceMotion = false, allowStorage = true, 
 test('the player starts, pauses, navigates, recovers, finishes and restarts', () => {
   const { get, tick, planButtons } = boot();
   assert.equal(get('track-name').textContent, 'Full-body circuit');
-  assert.equal(get('track-count').textContent, '20 exercises');
+  assert.equal(get('track-count').textContent, '21 exercises');
   assert.equal(get('track-picker').hidden, true);
   assert.equal(get('exercise-focus').textContent, 'Focus: Calves · Ankles');
   assert.equal(planButtons()[0].children[0].children[1].textContent, 'Calves · Ankles');
   assert.equal(get('countdown').textContent, '1:00');
-  assert.equal(get('plan-summary').textContent, '20:00 movement · 4:45 recovery');
-  assert.equal(planButtons().length, 20);
+  assert.equal(get('plan-summary').textContent, '21:00 movement · 5:00 recovery');
+  assert.equal(planButtons().length, 21);
   assert.ok(planButtons().every(button => button.children[1].textContent === '1:00'));
   assert.equal(get('start').disabled, false);
   get('start').click();
@@ -229,7 +229,7 @@ test('another track can reuse an exercise and keep its own settings', () => {
   picker.value = 'full-body-circuit';
   picker.dispatchEvent(new Event('change'));
   assert.equal(get('start').disabled, false);
-  assert.equal(get('track-count').textContent, '20 exercises');
+  assert.equal(get('track-count').textContent, '21 exercises');
 });
 
 test('settings, empty workouts and tracker changes survive an app reload', () => {
@@ -258,7 +258,7 @@ test('settings, empty workouts and tracker changes survive an app reload', () =>
   reloaded.get('defaults').click();
   assert.equal(reloaded.get('start').disabled, false);
   assert.equal(reloaded.get('countdown').textContent, '1:00');
-  assert.equal(reloaded.get('remaining').textContent, '24:45 overall');
+  assert.equal(reloaded.get('remaining').textContent, '26:00 overall');
 
   const restricted = boot({ allowStorage: false });
   restricted.get('mark-day').click();
